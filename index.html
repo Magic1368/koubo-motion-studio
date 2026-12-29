@@ -75,20 +75,31 @@
 <nav id="phone"><button data-tab="library"><i data-i="grid"></i>模板库</button><button data-tab="workspace"><i data-i="play"></i>预览</button><button data-tab="props"><i data-i="settings"></i>编辑</button></nav>
 <dialog id="instructions"><div class="row"><h2>从模板到剪映</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
  <h3>01　选择并修改</h3><p>搜索名称或编号，点击模板开始编辑。调整文字、颜色、画幅和时长，再拖动时间线检查画面。按空格可播放或暂停。修改暂存在当前页面，刷新前请导出。</p>
- <h3>02　导出分层工程</h3><p>点击「导出剪映工程」生成 ZIP。网页在你的设备上工作，无需上传素材。文字转为剪映文本片段，复杂图形转为透明图像帧。勾选「透明背景」可以去掉整幅底色，保留卡片和图案。</p>
- <h3>03　放入剪映专业版</h3><p>用 Windows 电脑上的 Chrome 或 Edge 打开网页。先在剪映设置里找到草稿位置，导出后点「写入草稿目录」，输入并选择同一个文件夹。重启剪映后查看新草稿。也可以下载 ZIP，用配套还原工具导入。</p>
+ <h3>02　添加到已有项目</h3><p>点「导出剪映工程」后选择「下载动效视频 MP4」。打开已有项目，在「素材」中点「导入」，选择下载的 MP4，再拖到时间线。MP4 会合并图层，透明区域会填入当前底色。</p>
+ <h3>03　新建可编辑草稿</h3><p>点击「生成并下载工程 ZIP」。这会生成独立分层草稿，不能自动添加到已有草稿的素材面板。网页在你的设备上工作，无需上传素材。文字转为剪映文本片段，复杂图形转为透明图像帧。勾选「透明背景」可以去掉整幅底色，保留卡片和图案。</p>
+ <h3>04　放入剪映专业版</h3><p>用 Windows 电脑上的 Chrome 或 Edge 打开网页。先在剪映设置里找到草稿位置，导出后输入同一路径，点「选择目录并写入草稿」。只选择草稿根目录，不要进入已有项目。重启剪映后查看新草稿。也可以下载 ZIP，用配套还原工具导入。</p>
  <p>不同版本的剪映可能改变字体、间距和特效显示。请先用短模板试导入。片段不包含原片或录音。</p>
  <div class="footlinks"><a href="IMPORT.md" download>下载导入说明</a><a href="restore.py" download>下载还原工具</a><a href="about.html" target="_blank" rel="noopener">模板来源与说明</a></div>
 </dialog>
 <dialog id="output">
- <div class="row"><h2><i data-i="layers"></i>导出剪映分层工程</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="row"><h2><i data-i="layers"></i>导出视频或剪映分层工程</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
  <div id="summary"></div>
- <section id="initial"><p>文字可在剪映中继续改。图形按帧保存，复杂画面会自动压缩图形素材。字体、字距和部分特效可能与预览有差异。</p><label class="quality">图形采样<select id="quality"><option value="30">流畅 · 30 帧/秒</option><option value="15">轻量 · 15 帧/秒</option></select></label>
+ <section id="initial"><h3>用在已有草稿里</h3>
+ <p id="videoNote">下载后，在剪映原草稿的「素材」中点击「导入」，选择 MP4。视频为合并画面，不含声音和透明通道。</p>
+ <button id="makeVideo" class="primary wide"><i data-i="download"></i>下载动效视频 MP4</button>
+ <h3>另建可编辑分层草稿</h3><p>生成独立分层草稿，不能自动添加到已有草稿的素材面板。文字可在剪映中继续改。图形按帧保存，复杂画面会自动压缩图形素材。字体、字距和部分特效可能与预览有差异。</p><label class="quality">图形采样<select id="quality"><option value="30">流畅 · 30 帧/秒</option><option value="15">轻量 · 15 帧/秒</option></select></label>
  <button id="generate" class="primary wide"><i data-i="download"></i>生成并下载工程 ZIP</button></section>
  <section hidden id="busy"><p id="message" role="status">正在拆分文字和图形…</p><progress id="progress" max="100" value="0"></progress><button class="wide" id="cancel">取消导出</button></section>
+ <section hidden id="videoDone">
+  <p class="success" id="videoResult"></p>
+  <a class="wide download" id="againVideo"><i data-i="download"></i>重新下载 MP4</a>
+  <p>请打开剪映原草稿，点「素材」→「导入」，选择下载的 MP4，再把它拖入时间线。MP4 已合并图层，如需分别改字和图形，请另建分层草稿。</p>
+  <button class="wide" id="backToChoices">返回导出选项</button>
+ </section>
  <section hidden id="done">
   <p class="success" id="receipt"></p><a class="wide download" id="again"><i data-i="download"></i>重新下载 ZIP</a>
-  <div id="direct"><h3>写入剪映专业版</h3><p>从剪映设置中复制草稿根目录的完整路径，再选择同一目录。将新建独立草稿，请勿选择已有项目文件夹。</p><input id="rootPath" aria-label="草稿根目录路径" placeholder="粘贴 Windows 草稿根目录完整路径" autocomplete="off" spellcheck="false"><button class="wide primary" id="writeFolder"><i data-i="folder"></i>选择目录并写入草稿</button><p id="folderResult" role="status"></p></div>
+  <button class="wide" id="backFromZip">返回导出选项，下载 MP4</button>
+  <div id="direct"><h3>新建独立分层草稿</h3><p>这里不能自动添加到已有草稿的素材面板。请从剪映设置中复制草稿根目录的完整路径，并选择同一目录。停在能看到各个项目文件夹的这一层，不要进入项目。想导入现有项目，请返回导出窗口下载 MP4。</p><input id="rootPath" aria-label="草稿根目录路径" placeholder="粘贴 Windows 草稿根目录完整路径" autocomplete="off" spellcheck="false"><button class="wide primary" id="writeFolder"><i data-i="folder"></i>选择目录并写入草稿</button><p id="folderResult" role="status" style="overflow-wrap:anywhere"></p></div>
   <p>ZIP 需先还原到电脑本地。也可以下载下方工具，用 Python 运行，按提示选择 ZIP 和草稿根目录。</p>
   <div class="footlinks"><a href="restore.py" download>下载还原工具</a><a href="IMPORT.md" download>下载导入说明</a></div>
  </section>
@@ -97,5 +108,5 @@
 <div id="toast" role="status" hidden></div>
 <noscript>请允许此页面运行 JavaScript 以编辑动效。</noscript>
 <script src="catalog.js"></script><script src="motion118.js"></script><script src="motion148.js"></script>
-<script src="frames.js"></script><script src="export.js"></script><script src="app.js"></script>
+<script src="frames.js"></script><script src="export.js?v=36-media1"></script><script src="app.js?v=36-media1"></script>
 </body></html>

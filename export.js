@@ -341,6 +341,22 @@
       '请填写完整的本机草稿根目录路径，包含盘符和文件夹名。');
     assert(directoryHandle.name.normalize().toLowerCase() === parts.at(-1).normalize().toLowerCase(),
       '填写的路径末级文件夹名与选择的目录不一致。');
+    // Probe only known project markers. A matching folder or file is sufficient.
+    const markers = ["draft_content.json", "draft_info.json", "draft_meta_info.json", "draft_settings", "draft_virtual_store.json", "timeline_layout.json", "draft_agency_config.json", "Timelines"];
+    const wrongFolder = '选中的是已有剪映项目或项目内部目录，未写入文件。请返回剪映设置中指定的草稿根目录，与已有项目同级新建草稿。若要在原项目的「素材」里使用，请下载 MP4 并在原项目中导入。';
+    if (parts.some(name => /^Timelines$/i.test(name)) ||
+        /^(Materials|Resources|subdraft|\.backup|smart_crop|common_attachment)$/i.test(parts.at(-1))) {
+      throw new Error(wrongFolder);
+    }
+    for (const marker of markers) {
+      try {
+        await directoryHandle.getDirectoryHandle(marker,{create:false});
+      } catch (error) {
+        if (error.name === 'NotFoundError') continue;
+        if (error.name !== 'TypeMismatchError') throw error;
+      }
+      throw new Error(wrongFolder);
+    }
     const {files} = item;
     const [draft,meta,report] = item.docs.map(v => JSON.parse(JSON.stringify(v)));
     const now = Date.now(), uid = uuid(), title = draft.name.slice(0,48).trim();

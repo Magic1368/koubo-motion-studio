@@ -212,11 +212,12 @@ window.addEventListener('keydown',e=>{
 $('guide').onclick=()=>$('instructions').showModal();
 all('dialog .x').forEach(b=>b.onclick=()=>{if(!selecting)b.closest('dialog').close()});
 let abort,fileURL,zip;
-const panel=name=>{for(const id of ['initial','busy','done'])$(id).hidden=id!==name};
+const panel=name=>{for(const id of ['initial','busy','done','videoDone'])$(id).hidden=id!==name};
 function clearZip(){if(fileURL)URL.revokeObjectURL(fileURL);fileURL=zip=null}
 $('export').onclick=()=>{
   stop();refresh();clearZip();$('failure').hidden=true;$('folderResult').textContent='';
   $('summary').textContent=active.name+'　·　'+aspects[aspect].join(' × ')+'　·　'+seconds+' 秒'+(transparent?'　·　透明底':'');
+  $('videoNote').textContent='下载后，在剪映原草稿的「素材」中点「导入」，选择 MP4。视频无声，图层合并。'+(transparent?'当前已勾选透明背景，MP4 会用底色 '+options.paper+' 填充透明区域。':'MP4 使用当前底色，不支持透明通道。');
   panel('initial');$('output').showModal();
 };
 $('output').oncancel=e=>{if(selecting)e.preventDefault()};
@@ -242,6 +243,29 @@ $('generate').onclick=async()=>{
     if(!signal.aborted){$('failure').hidden=false;$('failure').textContent='导出失败。'+err.message;console.error(err)}
   }
 };
+$('backToChoices').onclick=$('backFromZip').onclick=()=>{
+  if(!selecting){clearZip();panel('initial')}
+};
+$('makeVideo').onclick=async()=>{
+  const token=new AbortController();abort=token;const {signal}=token;
+  const [width,height]=aspects[aspect];
+  const spec={item:active,o:copy(options),width,height,seconds};
+  $('progress').value=0;$('message').textContent='正在准备 H.264 视频…';$('failure').hidden=true;panel('busy');
+  try{
+    const blob=await renderStudioMP4(spec,f=>{
+      if(!signal.aborted){$('progress').value=f*100;$('message').textContent='正在生成动效视频　'+Math.round(f*100)+'%'}
+    },signal);
+    if(signal.aborted)throw new DOMException('已取消','AbortError');
+    fileURL=URL.createObjectURL(blob);$('againVideo').href=fileURL;
+    $('againVideo').download=active.id+'-'+active.name.replace(/[\\/:*?"<>|]/g,'_')+'-'+aspect+'.mp4';
+    $('videoResult').textContent='MP4 已生成 · '+width+' × '+height+' · '+seconds+' 秒 · '+(blob.size/1048576).toFixed(2)+' MB';
+    panel('videoDone');$('againVideo').click();
+  }catch(err){
+    if(token!==abort)return;
+    panel('initial');
+    if(!signal.aborted){$('failure').hidden=false;$('failure').textContent='视频导出失败。'+err.message+' 仍可导出分层工程。'}
+  }
+};
 $('writeFolder').onclick=async()=>{
   const path=$('rootPath').value.trim();
   if(!/^[a-z]:[\\/].+/i.test(path)){$('folderResult').textContent='请先填写包含盘符的完整草稿目录路径。';$('rootPath').focus();return}
@@ -250,12 +274,110 @@ $('writeFolder').onclick=async()=>{
     const handle=await showDirectoryPicker({mode:'readwrite',id:'motion-studio-drafts'});
     $('folderResult').textContent='正在新建独立草稿，请勿关闭网页…';
     const folder=await JYExport.writeFolder(zip,handle,path);
-    $('folderResult').textContent='已写入「'+folder+'」。请重启剪映查看。'
+    $('folderResult').textContent='已创建独立草稿「'+folder+'」。请重启剪映，在草稿首页查看。若要在原项目中添加素材，请下载并导入 MP4。'
   }catch(e){
-    $('folderResult').textContent=e.name==='AbortError'?'已取消选择。':e.message+' 可使用下方还原工具。';$('writeFolder').disabled=false;
+    $('folderResult').textContent=e.name==='AbortError'?'已取消选择。':e.message;$('writeFolder').disabled=false;
   }finally{selecting=false}
 };
 const q=new URLSearchParams(location.search);
 const start=lookup.get(q.get('id'))||ordered[0],startAspect=Object.hasOwn(aspects,q.get('aspect'))?q.get('aspect'):'wide';
 choose(start,{aspect:startAspect});grid();tab('workspace');requestAnimationFrame(tick);
 })();
+
+/* Export one silent H.264 track in ISO BMFF. No uploads, external runtimes or real-time capture. */
+async function renderStudioMP4({item,o,width,height,seconds},progress,signal){
+  const fps=30, count=Math.round(seconds*fps);
+  const unsupported='此浏览器不能编码 H.264 视频。请使用新版桌面 Chrome 或 Edge。';
+  if(!window.VideoEncoder||!window.VideoFrame)throw new Error(unsupported);
+  const bytes=(...ns)=>Uint8Array.of(...ns);
+  const word=x=>bytes(x>>>8,x);
+  const dword=x=>bytes(x>>>24,x>>>16,x>>>8,x);
+  const str=s=>new TextEncoder().encode(s);
+  const zero=n=>new Uint8Array(n);
+  const join=(...parts)=>{
+    const result=zero(parts.reduce((n,v)=>n+v.byteLength,0));
+    let i=0;for(const p of parts){result.set(p,i);i+=p.byteLength}
+    return result;
+  };
+  const box=(kind,...parts)=>join(dword(8+parts.reduce((n,v)=>n+v.byteLength,0)),str(kind),...parts);
+  const full=(kind,flags,...parts)=>box(kind,dword(flags),...parts);
+  const matrix=join(dword(65536),zero(12),dword(65536),zero(12),dword(0x40000000));
+  function mux(frames,avcC){
+    if(!avcC?.byteLength||frames.length!==count||!frames[0].key)throw new Error('编码器没有返回完整的视频帧，请重新导出。');
+    const sync=[];
+    for(let i=0;i<frames.length;i++){
+      if(Math.abs(frames[i].time-i*1000000/fps)>1)throw new Error('此编码器改变了视频帧序，请切换到 Chrome 或 Edge 后重试。');
+      if(frames[i].key)sync.push(dword(i+1));
+    }
+    const timescale=dword(fps*1000),duration=dword(count*1000);
+    const ftyp=box('ftyp',str('isom'),dword(0x200),str('isomiso2avc1mp41'));
+    const mvhd=full('mvhd',0,zero(8),timescale,duration,dword(65536),word(256),zero(10),matrix,zero(24),dword(2));
+    const tkhd=full('tkhd',7,zero(8),dword(1),zero(4),duration,zero(16),matrix,dword(width*65536),dword(height*65536));
+    const mdhd=full('mdhd',0,zero(8),timescale,duration,word(0x55c4),zero(2));
+    const hdlr=full('hdlr',0,zero(4),str('vide'),zero(12),str('VideoHandler\0'));
+    const vmhd=full('vmhd',1,zero(8));
+    const dinf=box('dinf',full('dref',0,dword(1),full('url ',1)));
+    const avc1=box('avc1',zero(6),word(1),zero(16),word(width),word(height),dword(72*65536),dword(72*65536),
+      zero(4),word(1),zero(32),word(24),word(0xffff),box('avcC',avcC));
+    const stsd=full('stsd',0,dword(1),avc1);
+    const stts=full('stts',0,dword(1),dword(count),dword(1000));
+    const stss=full('stss',0,dword(sync.length),...sync);
+    const stsc=full('stsc',0,dword(1),dword(1),dword(count),dword(1));
+    const stsz=full('stsz',0,dword(0),dword(count),...frames.map(f=>dword(f.data.byteLength)));
+    const stco=full('stco',0,dword(1),dword(ftyp.byteLength+8));
+    const stbl=box('stbl',stsd,stts,stss,stsc,stsz,stco);
+    const mdia=box('mdia',mdhd,hdlr,box('minf',vmhd,dinf,stbl));
+    const moov=box('moov',mvhd,box('trak',tkhd,mdia));
+    const total=frames.reduce((sz,f)=>sz+f.data.byteLength,8);
+    return new Blob([ftyp,dword(total),str('mdat'),...frames.map(f=>f.data),moov],{type:'video/mp4'});
+  }
+  const cancel=()=>{if(signal?.aborted)throw new DOMException('已取消','AbortError')};
+  let config;
+  for(const hardwareAcceleration of ['prefer-software','no-preference']){
+    const cfg={codec:'avc1.420028',width,height,bitrate:10000000,framerate:fps,latencyMode:'realtime',
+               hardwareAcceleration,avc:{format:'avc'}};
+    try{if((await VideoEncoder.isConfigSupported(cfg)).supported){config=cfg;break}}catch{}
+  }
+  if(!config)throw new Error(unsupported);
+  cancel();
+  const canvas=Object.assign(document.createElement('canvas'),{width,height});
+  const output=canvas.getContext('2d');
+  const frames=[];
+  let avcC,failed;
+  const encoder=new VideoEncoder({
+    output(chunk,meta){
+      const description=meta?.decoderConfig?.description;
+      if(description?.byteLength&&!avcC)avcC=new Uint8Array(description).slice();
+      const data=zero(chunk.byteLength);chunk.copyTo(data);
+      frames.push({data,key:chunk.type==='key',time:chunk.timestamp});
+    },
+    error(){failed=new Error('H.264 视频编码中断，请关闭其他视频任务并重试。')}
+  });
+  try{
+    encoder.configure(config);
+    const time=i=>Math.round(i*1000000/fps);
+    for(let i=0;i<count;i++){
+      cancel();
+      if(failed)throw failed;
+      StudioFrames.render(canvas,item,i/count,o,width,height,false);
+      output.save();output.globalCompositeOperation='destination-over';output.fillStyle=o.paper;
+      output.fillRect(0,0,width,height);output.restore();
+      const frame=new VideoFrame(canvas,{timestamp:time(i),duration:time(i+1)-time(i),alpha:'discard'});
+      try{encoder.encode(frame,{keyFrame:i%fps===0})}finally{frame.close()}
+      if(i%3===0||encoder.encodeQueueSize>4){
+        progress((i+1)/count*.98);
+        const then=performance.now();
+        do{
+          await new Promise(resolve=>setTimeout(resolve,5));
+          cancel();if(failed)throw failed;
+          if(performance.now()-then>30000)throw new Error('视频编码超时，请重试。');
+        }while(encoder.encodeQueueSize>4)
+      }
+    }
+    await encoder.flush();cancel();if(failed)throw failed;
+    const video=mux(frames,avcC);progress(1);return video;
+  }finally{
+    if(encoder.state!=='closed')encoder.close();
+    canvas.width=canvas.height=1;
+  }
+}

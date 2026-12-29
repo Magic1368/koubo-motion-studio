@@ -8,7 +8,8 @@
 
 1. 按编号或关键词查找模板。例如 [QF01 词尾放大圈注](https://magic1368.github.io/koubo-motion-studio/?id=QF01&aspect=wide)、[B5 荧光词条对照](https://magic1368.github.io/koubo-motion-studio/?id=B5&aspect=wide)、[NT 柱状图增长](https://magic1368.github.io/koubo-motion-studio/?id=NT_BAR-CHART-GROW&aspect=tall)。
 2. 编辑画面。列表每行一项。可切换配色、修改三个色值，也可勾选透明背景。模板内容在当前页面暂存，刷新前请导出。
-3. 点击「导出剪映工程」并生成 ZIP。按[导入说明](./IMPORT.md)写入新的草稿文件夹。网页直接写入与独立还原工具任选一种。
+3. 如需添加到已有草稿，点击「导出剪映工程」→「下载动效视频 MP4」，在原项目的「素材」中点「导入」。视频会合并所有图层，透明处填充当前底色。视频导出需要浏览器支持 WebCodecs H.264 编码。
+4. 如需新建独立分层草稿，点击「导出剪映工程」并生成 ZIP。按[导入说明](./IMPORT.md)写入新的草稿文件夹。网页直接写入与独立还原工具任选一种。
 
 ## 目录
 

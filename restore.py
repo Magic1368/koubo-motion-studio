@@ -97,6 +97,11 @@ def relocate(documents, folder, cover):
 def restore(source, parent):
     parent = Path(parent).resolve(strict=True)
     ensure(parent.is_dir() and not str(parent).startswith(("//", "\\\\")), "请选择现有的本机草稿根目录。")
+    markers = ('draft_content.json', 'draft_info.json', 'draft_meta_info.json', 'draft_settings', 'draft_virtual_store.json', 'timeline_layout.json', 'draft_agency_config.json', 'Timelines')
+    # A project may have been saved by a different version of the editor.
+    for directory in (parent, *parent.parents):
+        if any(os.path.lexists(directory / marker) for marker in markers):
+            raise ValueError('选中的是已有剪映项目或项目内部目录，未写入文件。请返回剪映设置中指定的草稿根目录，与已有项目同级新建草稿。若要在原项目的「素材」里使用，请下载 MP4 并在原项目中导入。')
     with zipfile.ZipFile(source) as bundle:
         checks, documents = inspect_archive(bundle, parent)
         label = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(documents[0]["name"]))[:48].strip(" .")
@@ -143,7 +148,7 @@ def main():
             args.zip = filedialog.askopenfilename(title="选择网页导出的 ZIP 工程", filetypes=[("ZIP 工程", "*.zip")])
         if not args.zip:
             return
-        args.parent = filedialog.askdirectory(title="选择剪映设置中的草稿根目录，将新建子目录", mustexist=True)
+        args.parent = filedialog.askdirectory(title="选择剪映设置中的草稿根目录，不要进入已有项目", mustexist=True)
         if not args.parent:
             return
     try:

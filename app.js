@@ -172,7 +172,8 @@ function strip(){
 }
 function refresh(){
   if(!active)return;
-  StudioFrames.render($('preview'),active,t,options,...aspects[aspect],transparent);
+  if(transparent)renderOverlay($('preview'),active,t,options,...aspects[aspect]);
+  else StudioFrames.render($('preview'),active,t,options,...aspects[aspect],false);
   if(mobile.matches&&document.body.dataset.tab==='props'){
     const mini=$('mobilePreview').firstElementChild;
     mini.width=aspects[aspect][0]/3;mini.height=aspects[aspect][1]/3;
@@ -212,12 +213,11 @@ window.addEventListener('keydown',e=>{
 $('guide').onclick=()=>$('instructions').showModal();
 all('dialog .x').forEach(b=>b.onclick=()=>{if(!selecting)b.closest('dialog').close()});
 let abort,fileURL,zip;
-const panel=name=>{for(const id of ['initial','busy','done','videoDone'])$(id).hidden=id!==name};
+const panel=name=>{for(const id of ['initial','busy','done','videoDone','movDone'])$(id).hidden=id!==name};
 function clearZip(){if(fileURL)URL.revokeObjectURL(fileURL);fileURL=zip=null}
 $('export').onclick=()=>{
   stop();refresh();clearZip();$('failure').hidden=true;$('folderResult').textContent='';
-  $('summary').textContent=active.name+'　·　'+aspects[aspect].join(' × ')+'　·　'+seconds+' 秒'+(transparent?'　·　透明底':'');
-  $('videoNote').textContent='下载后，在剪映原草稿的「素材」中点「导入」，选择 MP4。视频无声，图层合并。'+(transparent?'当前已勾选透明背景，MP4 会用底色 '+options.paper+' 填充透明区域。':'MP4 使用当前底色，不支持透明通道。');
+  $('summary').textContent=active.name+'　·　'+aspects[aspect].join(' × ')+'　·　'+seconds+' 秒';
   panel('initial');$('output').showModal();
 };
 $('output').oncancel=e=>{if(selecting)e.preventDefault()};
@@ -243,8 +243,33 @@ $('generate').onclick=async()=>{
     if(!signal.aborted){$('failure').hidden=false;$('failure').textContent='导出失败。'+err.message;console.error(err)}
   }
 };
-$('backToChoices').onclick=$('backFromZip').onclick=()=>{
+$('backFromMov').onclick=$('backToChoices').onclick=$('backFromZip').onclick=()=>{
   if(!selecting){clearZip();panel('initial')}
+};
+$('quickMov').onclick=()=>{$('export').click();$('makeMov').click()};
+$('makeMov').onclick=async()=>{
+  const token=new AbortController();abort=token;const {signal}=token;
+  const [width,height]=aspects[aspect],spec={item:active,o:copy(options),width,height,seconds};
+  const filename=active.id+'-'+active.name.replace(/[\\/:*?"<>|]/g,'_')+'-透明-'+aspect+'.mov';
+  $('progress').value=0;$('message').textContent='正在准备透明画面…';$('failure').hidden=true;panel('busy');
+  try{
+    const blob=await renderStudioMOV(spec,(f,bytes)=>{
+      if(signal.aborted||abort!==token)return;
+      $('progress').value=f*100;
+      $('message').textContent='正在生成透明 MOV　'+Math.round(f*100)+'%　·　'+(bytes/1048576).toFixed(1)+' MB';
+    },signal);
+    if(signal.aborted||abort!==token)throw new DOMException('已取消','AbortError');
+    const poster=$('movStill');
+    poster.width=width;poster.height=height;
+    renderOverlay(poster,spec.item,.68,spec.o,width,height);
+    fileURL=URL.createObjectURL(blob);$('againMov').href=fileURL;$('againMov').download=filename;
+    $('movResult').textContent='透明 MOV 已生成 · 30 帧/秒 · '+(blob.size/1048576).toFixed(2)+' MB';
+    panel('movDone');$('againMov').click();
+  }catch(err){
+    if(abort!==token)return;
+    panel('initial');
+    if(!signal.aborted){$('failure').hidden=false;$('failure').textContent='透明 MOV 导出失败。'+err.message}
+  }
 };
 $('makeVideo').onclick=async()=>{
   const token=new AbortController();abort=token;const {signal}=token;
@@ -274,7 +299,7 @@ $('writeFolder').onclick=async()=>{
     const handle=await showDirectoryPicker({mode:'readwrite',id:'motion-studio-drafts'});
     $('folderResult').textContent='正在新建独立草稿，请勿关闭网页…';
     const folder=await JYExport.writeFolder(zip,handle,path);
-    $('folderResult').textContent='已创建独立草稿「'+folder+'」。请重启剪映，在草稿首页查看。若要在原项目中添加素材，请下载并导入 MP4。'
+    $('folderResult').textContent='已创建独立草稿「'+folder+'」。请重启剪映，在草稿首页查看。若要在原项目中添加素材，请下载并导入透明 MOV 或 MP4。'
   }catch(e){
     $('folderResult').textContent=e.name==='AbortError'?'已取消选择。':e.message;$('writeFolder').disabled=false;
   }finally{selecting=false}

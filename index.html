@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f9fc">
-<meta name="description" content="266 款动效模板的在线编辑器。按内容选模板，编辑文案、颜色、画幅和时长，在浏览器中生成剪映分层工程。">
+<meta name="description" content="266 款动效模板的在线编辑器。按内容选模板，编辑文案、颜色、画幅和时长，在浏览器中导出透明 MOV、MP4 或剪映分层工程。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' data: blob: file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=36-alpha1">
 <title>Magic动效仓库 · 266 款口播动效模板</title>
 </head>
 <body>
@@ -14,7 +14,8 @@
  <div class="brand"><img src="mark.svg" width="36" height="36" alt="">Magic动效仓库 <span>V3.6</span></div>
  <div class="privacy"><i data-i="shield"></i>仅在本机处理</div>
  <button id="guide"><i data-i="help"></i><span>使用说明</span></button>
- <button class="primary" id="export"><i data-i="download"></i>导出剪映工程</button>
+ <button id="quickMov" title="直接下载透明 MOV，叠加到视频上"><i class="alpha-icon" aria-hidden="true"></i>透明 MOV</button>
+ <button class="primary" id="export"><i data-i="download"></i><span>导出<span class="long-label">剪映工程</span></span></button>
 </header>
 <main>
  <aside id="library">
@@ -75,7 +76,7 @@
 <nav id="phone"><button data-tab="library"><i data-i="grid"></i>模板库</button><button data-tab="workspace"><i data-i="play"></i>预览</button><button data-tab="props"><i data-i="settings"></i>编辑</button></nav>
 <dialog id="instructions"><div class="row"><h2>从模板到剪映</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
  <h3>01　选择并修改</h3><p>搜索名称或编号，点击模板开始编辑。调整文字、颜色、画幅和时长，再拖动时间线检查画面。按空格可播放或暂停。修改暂存在当前页面，刷新前请导出。</p>
- <h3>02　添加到已有项目</h3><p>点「导出剪映工程」后选择「下载动效视频 MP4」。打开已有项目，在「素材」中点「导入」，选择下载的 MP4，再拖到时间线。MP4 会合并图层，透明区域会填入当前底色。</p>
+ <h3>02　添加到已有项目</h3><p>勾选「透明背景」预览叠加效果。点右上角「透明 MOV」，或在导出窗口点「下载透明 MOV」。打开原草稿，在「素材」里点「导入」，把 MOV 拖到口播上方的轨道。需要保留整幅底色时请下载 MP4。两种视频均无声，文字和图形已合并。</p>
  <h3>03　新建可编辑草稿</h3><p>点击「生成并下载工程 ZIP」。这会生成独立分层草稿，不能自动添加到已有草稿的素材面板。网页在你的设备上工作，无需上传素材。文字转为剪映文本片段，复杂图形转为透明图像帧。勾选「透明背景」可以去掉整幅底色，保留卡片和图案。</p>
  <h3>04　放入剪映专业版</h3><p>用 Windows 电脑上的 Chrome 或 Edge 打开网页。先在剪映设置里找到草稿位置，导出后输入同一路径，点「选择目录并写入草稿」。只选择草稿根目录，不要进入已有项目。重启剪映后查看新草稿。也可以下载 ZIP，用配套还原工具导入。</p>
  <p>不同版本的剪映可能改变字体、间距和特效显示。请先用短模板试导入。片段不包含原片或录音。</p>
@@ -85,11 +86,24 @@
  <div class="row"><h2><i data-i="layers"></i>导出视频或剪映分层工程</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
  <div id="summary"></div>
  <section id="initial"><h3>用在已有草稿里</h3>
- <p id="videoNote">下载后，在剪映原草稿的「素材」中点击「导入」，选择 MP4。视频为合并画面，不含声音和透明通道。</p>
- <button id="makeVideo" class="primary wide"><i data-i="download"></i>下载动效视频 MP4</button>
+ <p id="videoNote">MOV 自动去掉整幅底色，保留文字和图案。导入剪映后，把它拖到口播上方的轨道。MP4 保留底色。</p>
+ <div class="video-actions">
+  <button id="makeMov" class="primary"><i class="alpha-icon" aria-hidden="true"></i>下载透明 MOV</button>
+  <button id="makeVideo"><i data-i="download"></i>下载动效视频 MP4</button>
+ </div>
+ <p class="hint">视频均无声，图层合并。透明 MOV 为 30 帧/秒，文件较大。</p>
  <h3>另建可编辑分层草稿</h3><p>生成独立分层草稿，不能自动添加到已有草稿的素材面板。文字可在剪映中继续改。图形按帧保存，复杂画面会自动压缩图形素材。字体、字距和部分特效可能与预览有差异。</p><label class="quality">图形采样<select id="quality"><option value="30">流畅 · 30 帧/秒</option><option value="15">轻量 · 15 帧/秒</option></select></label>
  <button id="generate" class="primary wide"><i data-i="download"></i>生成并下载工程 ZIP</button></section>
  <section hidden id="busy"><p id="message" role="status">正在拆分文字和图形…</p><progress id="progress" max="100" value="0"></progress><button class="wide" id="cancel">取消导出</button></section>
+ <section hidden id="movDone">
+  <p class="success" id="movResult" role="status"></p>
+  <div class="mov-proof"><canvas id="movStill" aria-label="透明底效果预览"></canvas></div>
+  <h3>叠加到口播视频</h3>
+  <p>打开原草稿，点「素材」→「导入」，选择刚下载的 MOV。把它拖到口播视频上方的轨道，调整大小和位置，无需抠像。</p>
+  <p class="hint">棋盘格代表透明区域。部分播放器会显示黑底，可在剪映里叠加检查。若要单独改字，请导出分层工程。</p>
+  <a class="wide download" id="againMov"><i data-i="download"></i>重新下载 MOV</a>
+  <button class="wide" id="backFromMov">返回导出选项</button>
+ </section>
  <section hidden id="videoDone">
   <p class="success" id="videoResult"></p>
   <a class="wide download" id="againVideo"><i data-i="download"></i>重新下载 MP4</a>
@@ -98,8 +112,8 @@
  </section>
  <section hidden id="done">
   <p class="success" id="receipt"></p><a class="wide download" id="again"><i data-i="download"></i>重新下载 ZIP</a>
-  <button class="wide" id="backFromZip">返回导出选项，下载 MP4</button>
-  <div id="direct"><h3>新建独立分层草稿</h3><p>这里不能自动添加到已有草稿的素材面板。请从剪映设置中复制草稿根目录的完整路径，并选择同一目录。停在能看到各个项目文件夹的这一层，不要进入项目。想导入现有项目，请返回导出窗口下载 MP4。</p><input id="rootPath" aria-label="草稿根目录路径" placeholder="粘贴 Windows 草稿根目录完整路径" autocomplete="off" spellcheck="false"><button class="wide primary" id="writeFolder"><i data-i="folder"></i>选择目录并写入草稿</button><p id="folderResult" role="status" style="overflow-wrap:anywhere"></p></div>
+  <button class="wide" id="backFromZip">返回导出选项</button>
+  <div id="direct"><h3>新建独立分层草稿</h3><p>这里不能自动添加到已有草稿的素材面板。请从剪映设置中复制草稿根目录的完整路径，并选择同一目录。停在能看到各个项目文件夹的这一层，不要进入项目。想导入现有项目，请返回导出窗口下载透明 MOV 或 MP4。</p><input id="rootPath" aria-label="草稿根目录路径" placeholder="粘贴 Windows 草稿根目录完整路径" autocomplete="off" spellcheck="false"><button class="wide primary" id="writeFolder"><i data-i="folder"></i>选择目录并写入草稿</button><p id="folderResult" role="status" style="overflow-wrap:anywhere"></p></div>
   <p>ZIP 需先还原到电脑本地。也可以下载下方工具，用 Python 运行，按提示选择 ZIP 和草稿根目录。</p>
   <div class="footlinks"><a href="restore.py" download>下载还原工具</a><a href="IMPORT.md" download>下载导入说明</a></div>
  </section>
@@ -108,5 +122,5 @@
 <div id="toast" role="status" hidden></div>
 <noscript>请允许此页面运行 JavaScript 以编辑动效。</noscript>
 <script src="catalog.js"></script><script src="motion118.js"></script><script src="motion148.js"></script>
-<script src="frames.js"></script><script src="export.js?v=36-media1"></script><script src="app.js?v=36-media1"></script>
+<script src="frames.js"></script><script src="export.js?v=36-media1"></script><script src="mov.js?v=36-alpha1"></script><script src="app.js?v=36-alpha1"></script>
 </body></html>

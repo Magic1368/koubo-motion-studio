@@ -1,4 +1,4 @@
-﻿# 动效工坊 V3.6
+﻿# Magic动效仓库 V3.6
 
 [打开 266 款在线编辑器](https://magic1368.github.io/koubo-motion-studio/) · [剪映导入说明](./IMPORT.md) · [模板与兼容性](https://magic1368.github.io/koubo-motion-studio/about.html)
 

@@ -19,7 +19,9 @@ import zipfile
 DOCS = ("draft_content.json", "draft_meta_info.json", "edit-check.json")
 INDEX = "portable.json"
 COVER = "draft_cover.jpg"
-MEDIA = re.compile(r"Materials/(?:blank_alpha|layer_[0-9]{5})\.png")
+PICTURE = re.compile(r"Materials/(?:blank_alpha|layer_[0-9]{5})\.png")
+MOVIE = re.compile(r"Materials/source\.(?:mp4|mov|m4v|mkv|webm)")
+AUDIO = re.compile(r"Materials/(?:voice|sound_[0-9]{5})\.wav")
 FORMAT = "english-exam-edit/portable-1"
 
 
@@ -38,16 +40,20 @@ def inspect_archive(bundle, parent):
     for entry in bundle.infolist():
         name = entry.filename
         ensure(name == entry.orig_filename and name not in names, "包内文件名重复或无效。")
-        ensure(name in DOCS + (INDEX, COVER) or MEDIA.fullmatch(name), "只支持全库网页编辑器导出的工程。")
+        ensure(name in DOCS + (INDEX, COVER) or PICTURE.fullmatch(name) or MOVIE.fullmatch(name) or AUDIO.fullmatch(name),
+               "只支持 Magic 动效仓库网页编辑器导出的工程。")
         ensure(not entry.flag_bits & 1 and not entry.external_attr & 0x400 and
                stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG), "不接受加密文件或链接。")
-        limit = (256 if name in DOCS else 16 if name == INDEX else 100) * 1024 * 1024
+        limit = (256 if name in DOCS else 16 if name == INDEX else
+                 768 if MOVIE.fullmatch(name) or name == "Materials/voice.wav" else 100) * 1024 * 1024
         ensure(0 < entry.file_size <= limit, "文件大小异常。")
         total += entry.file_size
         names.add(name)
     ensure(total <= 4 * 1024 ** 3 and total * 1.1 < shutil.disk_usage(parent).free,
            "工程过大或目标磁盘剩余空间不足。")
-    ensure(set(DOCS + (INDEX, "Materials/blank_alpha.png")) <= names, "工程缺少必要文件。")
+    ensure(set(DOCS + (INDEX,)) <= names and
+           sum(n == "Materials/blank_alpha.png" or bool(MOVIE.fullmatch(n)) for n in names) == 1,
+           "工程缺少底片或必要文件。")
     index = json.loads(bundle.read(INDEX))
     ensure(index["format"] == FORMAT, "迁移包版本不受支持。")
     checks = index["sha256"]
@@ -60,12 +66,18 @@ def inspect_archive(bundle, parent):
     draft, meta, _ = documents
     ensure(draft["id"] == meta["draft_id"] and draft["tracks"] and draft["duration"] > 0, "工程信息不完整。")
     materials = draft["materials"]
-    ensure(not any(value for field, value in materials.items() if field not in {"texts", "videos", "speeds"}),
-           "只支持当前编辑器的文字和图片分层工程。")
-    references = {video["path"] for video in materials["videos"]}
-    ensure(references == {name for name in names if MEDIA.fullmatch(name)}, "素材引用不完整。")
-    ensure(all(video["type"] == "photo" and not video.get("media_path") for video in materials["videos"]),
-           "工程包含外部媒体。")
+    ensure(not any(value for field, value in materials.items() if field not in {"texts", "videos", "speeds", "audios"}),
+           "只支持当前编辑器的分层工程。")
+    references = set()
+    for video in materials["videos"]:
+        pattern = MOVIE if video["type"] == "video" else PICTURE if video["type"] == "photo" else None
+        ensure(pattern and pattern.fullmatch(video["path"]) and not video.get("media_path"), "工程包含外部视频或图片。")
+        references.add(video["path"])
+    for audio in materials.get("audios", []):
+        ensure(audio["type"] == "extract_music" and AUDIO.fullmatch(audio["path"]) and
+               not audio.get("media_path"), "工程包含外部音频。")
+        references.add(audio["path"])
+    ensure(references == {name for name in names if name.startswith("Materials/")}, "素材引用不完整。")
     return checks, documents
 
 
@@ -79,8 +91,9 @@ def relocate(documents, folder, cover):
     meta.update(draft_id=project_id, draft_name=folder.name, draft_root_path=folder.parent.as_posix(),
                 draft_fold_path=folder.as_posix(), draft_json_file=(folder / DOCS[0]).as_posix(),
                 draft_cover=image, tm_draft_create=now, tm_draft_modified=now)
-    for video in draft["materials"]["videos"]:
-        video["path"] = str(folder / video["path"])
+    for kind in ("videos", "audios"):
+        for item in draft["materials"].get(kind, []):
+            item["path"] = str(folder / item["path"])
     fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
     for item in draft["materials"]["texts"]:
         payload = json.loads(item["content"])

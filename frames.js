@@ -112,24 +112,28 @@ function bounds(c,w,h){
   if(right<0)return null;
   return {left,top,w:right-left+1,h:bottom-top+1,hash};
 }
-async function collect({item,o,width:W,height:H,seconds,transparent=false,fps=30},progress=()=>{},signal){
+async function collect({item,o,width:W,height:H,seconds,transparent=false,fps=30,paint,sampleTimes},progress=()=>{},signal){
   const img=make(W,H),c=img.getContext('2d',{willReadFrequently:true});
   const letters=record(c,W,H,o.accent),crop=make(1,1);
   let tracks=[],prev=null,total=0,sampling=1;
-  const graphics=[],text=[],base=[],n=Math.max(1,Math.round(seconds*fps));
+  const graphics=[],text=[],base=[],n=sampleTimes?.length||Math.max(1,Math.round(seconds*fps));
   const frameBudget=Math.floor(158*1024*1024/n);
-  const coverCanvas=make(Math.round(W*.4),Math.round(H*.4));
-  render(coverCanvas,item,.78,o,W,H,false);
-  const cover=await encode(coverCanvas,'image/jpeg');
+  let cover;
+  if(!paint){
+    const coverCanvas=make(Math.round(W*.4),Math.round(H*.4));
+    render(coverCanvas,item,.78,o,W,H,false);
+    cover=await encode(coverCanvas,'image/jpeg');
+  }
   if(!transparent){
     const tile=make(W/3,H/3),tc=tile.getContext('2d');tc.fillStyle=o.paper;tc.fillRect(0,0,tile.width,tile.height);
     base.push({kind:'image',group:'paper',blob:await encode(tile),width:W,height:H,start:0,end:seconds,frames:[{time:0,x:W/2,y:H/2,scale:1,angle:0,alpha:1}]});
   }
   for(let j=0;j<n;j++){
     if(signal?.aborted)throw new DOMException('已取消','AbortError');
-    const time=j*seconds/n,end=(j+1)*seconds/n;
+    const time=sampleTimes?.[j]??j*seconds/n,end=sampleTimes?.[j+1]??(j+1)*seconds/n;
     letters.length=0;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
-    draw(c,item,j/n,o,W,H);
+    if(paint)paint(img,time);
+    else draw(c,item,j/n,o,W,H);
     tracks=follow(letters,tracks,text,time,end);
     const b=bounds(c,W,H);
     if(b){
@@ -155,8 +159,9 @@ async function collect({item,o,width:W,height:H,seconds,transparent=false,fps=30
     }else prev=null;
     if(j%4===0||j===n-1){progress((j+1)/n);await new Promise(resolve=>setTimeout(resolve,0))}
   }
+  img.width=img.height=crop.width=crop.height=1;
   const textTracks=simplify(text);
-  if(!text.length)throw Error('本次没有采集到可编辑文字。请检查文案是否为空。');
+  if(!text.length&&(!paint||!graphics.length))throw Error('本次没有采集到可编辑文字。请检查文案是否为空。');
   return {id:item.id,name:item.name,width:W,height:H,seconds,layers:[...base,...graphics,...text],cover,textTracks,graphicFrames:graphics.length,textCount:text.length,sampling};
 }
 window.StudioFrames={render,collect,record,draw};

@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f9fc">
-<meta name="description" content="266 款动效模板的在线编辑器。按内容选模板，编辑文案、颜色、画幅和时长，在浏览器中导出透明 MOV、MP4 或剪映分层工程。">
+<meta name="description" content="Magic动效仓库 V4.0 提供 266 款模板。单独编辑并导出透明 MOV、MP4 或剪映分层工程，也可在口播工作台导入视频和字幕，按口播节奏推荐动效，替换时保留时间点。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' data: blob: file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=36-alpha1">
-<title>Magic动效仓库 · 266 款口播动效模板</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=40-1">
+<title>Magic动效仓库 V4.0 · 266 款口播动效模板</title>
 </head>
 <body>
 <header>
- <div class="brand"><img src="mark.svg" width="36" height="36" alt="">Magic动效仓库 <span>V3.6</span></div>
+ <div class="brand"><img src="mark.svg" width="36" height="36" alt="">Magic动效仓库 <span>V4.0</span></div>
+ <nav class="modes" aria-label="工作模式">
+  <span aria-current="page">单模板</span>
+  <a id="studioLink" href="studio.html" target="_blank" rel="noopener" aria-label="口播工作台" title="导入视频和字幕，按口播节奏替换动效。在新标签页打开。">口播工作台<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+ </nav>
  <div class="privacy"><i data-i="shield"></i>仅在本机处理</div>
- <button id="guide"><i data-i="help"></i><span>使用说明</span></button>
+ <button id="guide" aria-label="使用说明" title="使用说明"><i data-i="help"></i><span>使用说明</span></button>
  <button id="quickMov" title="直接下载透明 MOV，叠加到视频上"><i class="alpha-icon" aria-hidden="true"></i>透明 MOV</button>
  <button class="primary" id="export"><i data-i="download"></i><span>导出<span class="long-label">剪映工程</span></span></button>
 </header>
@@ -75,7 +79,8 @@
 </main>
 <nav id="phone"><button data-tab="library"><i data-i="grid"></i>模板库</button><button data-tab="workspace"><i data-i="play"></i>预览</button><button data-tab="props"><i data-i="settings"></i>编辑</button></nav>
 <dialog id="instructions"><div class="row"><h2>从模板到剪映</h2><button class="x" aria-label="关闭"><i data-i="close"></i></button></div>
- <h3>01　选择并修改</h3><p>搜索名称或编号，点击模板开始编辑。调整文字、颜色、画幅和时长，再拖动时间线检查画面。按空格可播放或暂停。修改暂存在当前页面，刷新前请导出。</p>
+ <div class="studio-intro"><a href="studio.html" target="_blank" rel="noopener">打开口播工作台 ↗</a><p>想跟着说话节奏换动效？导入视频和字幕，选中时间线上的片段，点击推荐模板即可替换。入点、出点和关键词时间都会保留。工作台会在新标签页打开。</p></div>
+ <h3>01　选择并修改单个模板</h3><p>搜索名称或编号，点击模板开始编辑。调整文字、颜色、画幅和时长，再拖动时间线检查画面。按空格可播放或暂停。修改暂存在当前页面，刷新前请导出。</p>
  <h3>02　添加到已有项目</h3><p>勾选「透明背景」预览叠加效果。点右上角「透明 MOV」，或在导出窗口点「下载透明 MOV」。打开原草稿，在「素材」里点「导入」，把 MOV 拖到口播上方的轨道。需要保留整幅底色时请下载 MP4。两种视频均无声，文字和图形已合并。</p>
  <h3>03　新建可编辑草稿</h3><p>点击「生成并下载工程 ZIP」。这会生成独立分层草稿，不能自动添加到已有草稿的素材面板。网页在你的设备上工作，无需上传素材。文字转为剪映文本片段，复杂图形转为透明图像帧。勾选「透明背景」可以去掉整幅底色，保留卡片和图案。</p>
  <h3>04　放入剪映专业版</h3><p>用 Windows 电脑上的 Chrome 或 Edge 打开网页。先在剪映设置里找到草稿位置，导出后输入同一路径，点「选择目录并写入草稿」。只选择草稿根目录，不要进入已有项目。重启剪映后查看新草稿。也可以下载 ZIP，用配套还原工具导入。</p>
@@ -122,5 +127,5 @@
 <div id="toast" role="status" hidden></div>
 <noscript>请允许此页面运行 JavaScript 以编辑动效。</noscript>
 <script src="catalog.js"></script><script src="motion118.js"></script><script src="motion148.js"></script>
-<script src="frames.js"></script><script src="export.js?v=36-media1"></script><script src="mov.js?v=36-alpha1"></script><script src="app.js?v=36-alpha1"></script>
+<script src="frames.js?v=40-1"></script><script src="export.js?v=40-1"></script><script src="mov.js?v=40-1"></script><script src="app.js?v=36-alpha1"></script>
 </body></html>

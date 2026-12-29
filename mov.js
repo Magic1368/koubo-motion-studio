@@ -49,9 +49,9 @@
   const png=canvas=>new Promise((resolve,reject)=>{
     canvas.toBlob(b=>b&&b.size&&b.type==='image/png'?resolve(b):reject(Error('浏览器未生成透明图像帧，请在桌面浏览器重试。')),'image/png');
   });
-  window.renderStudioMOV=async function({item,o,width,height,seconds},progress=()=>{},signal){
+  window.renderStudioMOV=async function({item,o,width,height,seconds,paint},progress=()=>{},signal){
     const frames=[],n=Math.round(seconds*30);
-    if(!n||n<1||n>450||!width||!height)throw new Error('画幅或时长无效。');
+    if(!n||n<1||n>(paint?1800:450)||!width||!height)throw new Error('画幅或时长无效。');
     const stop=()=>{if(signal?.aborted)throw new DOMException('已取消','AbortError')};
     stop();
     const canvas=Object.assign(document.createElement('canvas'),{width,height});
@@ -62,7 +62,7 @@
       for(let i=0;i<n;i++){
         stop();
         // Never copy the matte, the preview checkerboard or a live video frame.
-        window.renderOverlay(canvas,item,i/n,o,width,height);
+        if(paint)paint(canvas,i/30);else window.renderOverlay(canvas,item,i/n,o,width,height);
         const sample=await png(canvas);
         stop();
         total+=sample.size;

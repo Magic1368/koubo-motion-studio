@@ -54,3 +54,19 @@ body.focus #workspace{position:fixed;inset:0;z-index:4;background:white;grid-tem
 @media(max-width:500px){.brand span{display:none}header{gap:5px;padding-inline:10px}#guide{padding:8px}#studioLink{gap:4px;padding-inline:8px}}
 @media(max-width:420px){header{gap:4px;padding-inline:9px}.brand{font-size:15px;gap:5px;letter-spacing:0}.brand img{width:26px;height:26px}#guide{padding:6px}header .primary{padding-inline:9px;gap:4px}#studioLink svg{display:none}}
 @media(max-width:366px){#export i{display:none}header .primary,#studioLink{padding-inline:7px}}
+
+/* Keep both workstations visible when the editor controls fill the first row. */
+#studio41Link{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#4f42d4;text-decoration:none;min-height:34px;padding:6px 10px;border-radius:7px}
+#studio41Link svg{width:13px;height:13px}
+#studio41Link:hover,#studio41Link:focus-visible{background:var(--tint)}
+@media(max-width:1240px){.privacy{display:none}}
+@media(max-width:1020px){#guide span,.long-label{display:none}}
+@media(max-width:870px){.modes>span{display:none}.brand span{display:none}}
+@media(max-width:780px){
+ :root{--head:91px}
+ header{flex-wrap:wrap;align-content:center;row-gap:4px}
+ .brand{margin-right:auto}
+ .modes{order:1;flex:0 0 100%;gap:6px}
+ #studioLink,#studio41Link{flex:1;background:var(--tint)}
+ #studio41Link:hover,#studio41Link:focus-visible{background:#e1dcff}
+}

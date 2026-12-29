@@ -104,3 +104,16 @@ body.dropping:after{content:"松开打开项目、口播或字幕";position:fixe
 #props .swatches label{min-width:0}
 #insBody .split button{font-size:12px}
 #script .cue input{max-width:100%}
+
+#studio41Link{display:inline-flex;align-items:center;gap:6px;color:var(--purple);background:var(--lite);border-radius:7px;text-decoration:none;font-weight:600;font-size:13px;white-space:nowrap;min-height:34px;padding:6px 10px}
+#studio41Link svg{width:13px;height:13px}
+#studio41Link:hover,#studio41Link:focus-visible{background:#e1dcff}
+@media(max-width:760px){header .long{display:none}#brand b{display:none}}
+@media(max-width:530px){
+ :root{--h:84px}
+ header{flex-wrap:wrap;align-content:center;justify-content:space-between;row-gap:2px}
+ #brand{margin-right:auto}
+ #brand:after{display:none}
+ #brand span{display:inline;font-size:14px}
+ header .grow{flex:0 0 100%;height:0}
+}
